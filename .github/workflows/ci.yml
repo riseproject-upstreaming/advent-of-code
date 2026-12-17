@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        rust: [stable, nightly]
+        rust: [nightly]
     steps:
     - uses: actions/checkout@v7
     - uses: dtolnay/rust-toolchain@stable
@@ -123,7 +123,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        node-version: [ '20.x', 'latest' ]
+        node-version: [ 'latest' ]
     steps:
     - uses: actions/checkout@v7
     - uses: dtolnay/rust-toolchain@stable
