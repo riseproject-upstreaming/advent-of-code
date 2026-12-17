@@ -16,7 +16,8 @@ jobs:
       # Note that we want to build only for a single python version
       # since we're targeting abi3. Sync changes with setup.cfg and
       # the "abi3-pyXX" PyO3 feature in Cargo.toml
-      CIBW_SKIP: "cp38-* cp39-* cp310-* cp311-* cp313-* cp314-* cp314t-* *i686 *win32"
+      CIBW_BUILD: "cp312-*"
+      CIBW_SKIP: "*i686 *win32"
       CIBW_ARCHS_LINUX: ${{matrix.arch}}
     runs-on: ${{ matrix.os }}
     strategy:
@@ -30,6 +31,9 @@ jobs:
             arch: aarch64
           - os: windows-latest
             arch: aarch64
+        include:
+          - os: ubuntu-latest
+            arch: riscv64
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
@@ -38,16 +42,20 @@ jobs:
         with:
           python-version: '3.x'
       - uses: docker/setup-qemu-action@v4
-        if: ${{ matrix.arch == 'aarch64' }}
+        if: ${{ matrix.arch == 'aarch64' || matrix.arch == 'riscv64' }}
         name: Set up QEMU
       - name: Install cibuildwheel
         run: python -m pip install cibuildwheel setuptools_rust
       - name: Build wheels on Linux and macOS
         if: runner.os != 'Windows'
+        env:
+          CIBW_TEST_COMMAND: >-
+            python {package}/tests/test_solve.py &&
+            python -c "import subprocess; out = subprocess.run(['advent-of-code-py', '2019', '1', '1'], input='14', capture_output=True, text=True, check=True).stdout.strip(); assert out == '2', out"
         run: |
-          export CIBW_BEFORE_BUILD='pip install setuptools-rust && curl -o /tmp/rustup.sh https://sh.rustup.rs && sh /tmp/rustup.sh -y'
+          export CIBW_BEFORE_BUILD='pip install setuptools-rust && curl --proto =https --tlsv1.2 -sSf -o /tmp/rustup.sh https://sh.rustup.rs && sh /tmp/rustup.sh -y'
           # shellcheck disable=SC2016
-          export CIBW_ENVIRONMENT='PATH="$HOME"/.cargo/bin:"$PATH"'
+          export CIBW_ENVIRONMENT='PATH="$HOME"/.cargo/bin:"$PATH" RUSTUP_TOOLCHAIN=stable'
           if [ "$(uname)" = Darwin ]; then
             export MACOSX_DEPLOYMENT_TARGET=10.12
             export CIBW_BEFORE_BUILD="$CIBW_BEFORE_BUILD && rustup target add aarch64-apple-darwin x86_64-apple-darwin"
