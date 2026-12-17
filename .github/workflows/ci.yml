@@ -18,7 +18,7 @@ jobs:
     - uses: dtolnay/rust-toolchain@stable
       with:
         toolchain: ${{ matrix.rust }}
-    - uses: Homebrew/actions/setup-homebrew@master
+    - uses: Homebrew/actions/setup-homebrew@main
     - name: Install protobuf
       run: brew install protobuf
     - name: Test and check (stable)
@@ -55,7 +55,7 @@ jobs:
       with:
         targets: wasm32-wasip1
     - run: rustc --version
-    - uses: Homebrew/actions/setup-homebrew@master
+    - uses: Homebrew/actions/setup-homebrew@main
     - run: brew install wasmtime
     - run: rustup target add wasm32-wasip1
     - run: sudo apt-get update && sudo apt-get install -y gcc-multilib
@@ -71,7 +71,7 @@ jobs:
     - uses: actions/checkout@v7
     - uses: dtolnay/rust-toolchain@stable
     - if: ${{ matrix.os == 'ubuntu-latest' }}
-      uses: Homebrew/actions/setup-homebrew@master
+      uses: Homebrew/actions/setup-homebrew@main
     - if: ${{ matrix.os == 'ubuntu-latest' }}
       run: sudo apt-get update && sudo apt-get -y install libc6-dbg && brew install valgrind
     - run: make test-c-and-cxx-bindings
@@ -131,7 +131,7 @@ jobs:
       with:
         node-version: ${{ matrix.node-version }}
         registry-url: 'https://registry.npmjs.org'
-    - uses: Homebrew/actions/setup-homebrew@master
+    - uses: Homebrew/actions/setup-homebrew@main
     - name: Install wasm-opt
       run: brew update && brew install binaryen
     - run: curl -L --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/cargo-bins/cargo-binstall/main/install-from-binstall-release.sh | bash
@@ -159,7 +159,7 @@ jobs:
       run: git checkout HEAD~1
       if: matrix.tested-commit == 'old' && github.ref == 'refs/heads/main'
     - uses: dtolnay/rust-toolchain@stable
-    - uses: Homebrew/actions/setup-homebrew@master
+    - uses: Homebrew/actions/setup-homebrew@main
     - run: brew install valgrind
     - name: Run benchmark on ${{ matrix.tested-commit }} commit
       run: ./run-iai-benchmark.py > ${{ matrix.tested-commit }}-baseline.json
@@ -195,7 +195,7 @@ jobs:
     - name: Post commit comment
       # Skip on forks and Dependabot PRs, where GITHUB_TOKEN is read-only and
       # cannot create commit comments.
-      if: false
+      if: github.repository == 'fornwall/advent-of-code' && github.event.pull_request.head.repo.full_name == github.repository
       uses: peter-evans/commit-comment@v4
       with:
         body: ${{ steps.get-comment-body.outputs.body }}
@@ -322,63 +322,6 @@ jobs:
         name: gist-mapping
         path: crates/wasm/site/gist-mapping.json
 
-  deploy-site:
-    if: false
-    needs: [benchmark, gist-mapping]
-    runs-on: ubuntu-latest
-    # Permissions necessary for ${{ secrets.GITHUB_TOKEN }}
-    # to allow cloudflare/pages-action to create deployment:
-    # https://developers.cloudflare.com/pages/how-to/use-direct-upload-with-continuous-integration/
-    permissions:
-      contents: read
-      deployments: write
-    steps:
-    - uses: actions/checkout@v7
-    - uses: actions/setup-python@v6
-      with:
-        python-version: '3.x'
-    - uses: dtolnay/rust-toolchain@stable
-      with:
-        toolchain: nightly
-        targets: wasm32-unknown-unknown
-    - uses: actions/setup-node@v6
-      with:
-        node-version: 'lts/*'
-        registry-url: 'https://registry.npmjs.org'
-    - uses: Homebrew/actions/setup-homebrew@master
-    - name: Install wasm-opt
-      run: brew update && brew install binaryen
-    - run: curl -L --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/cargo-bins/cargo-binstall/main/install-from-binstall-release.sh | bash
-    - run: cargo binstall --no-confirm wasm-bindgen-cli
-    - name: Download new gist-mapping.json
-      uses: actions/download-artifact@v8
-      with:
-        name: gist-mapping
-        path: crates/wasm/site
-    - name: Download new benchmark
-      uses: actions/download-artifact@v8
-      with:
-        name: new-benchmark
-        path: crates/wasm/site/benchmark
-    - name: Setup site to deploy
-      run: make deploy-site
-    - name: Deploy site to cloudflare
-      uses: cloudflare/wrangler-action@v4
-      with:
-        apiToken: ${{ secrets.CLOUDFLARE_PAGES_EDIT_API_TOKEN }}
-        accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        command: pages deploy crates/wasm/aoc.fornwall.net --project-name=aoc-fornwall-net
-        # projectName: aoc-fornwall-net
-        # directory: crates/wasm/aoc.fornwall.net
-        # gitHubToken: ${{ secrets.GITHUB_TOKEN }}
-    - name: Install the Netlify CLI
-      run: npm install netlify-cli -g
-    - name: Deploy to Netlify
-      run: make netlify
-      env:
-        NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_API_TOKEN }}
-        NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
-
   deploy-cloudflare-worker:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -389,7 +332,7 @@ jobs:
       with:
         node-version: 'lts/*'
         registry-url: 'https://registry.npmjs.org'
-    - uses: Homebrew/actions/setup-homebrew@master
+    - uses: Homebrew/actions/setup-homebrew@main
     - name: Install wasm-opt
       run: brew update && brew install binaryen
     - name: Deploy to Cloudflare
